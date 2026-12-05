@@ -8,8 +8,12 @@
   "license": "All-Rights-Reserved",
   "environment": "*",
   "entrypoints": {
-    "main": ["dev.devadmins.DevAdmins"]
+    "main": ["dev.devadmins.DevAdmins"],
+    "client": ["dev.devadmins.client.DevAdminsClient"]
   },
+  "mixins": [
+    { "config": "devadmins.mixins.json", "environment": "client" }
+  ],
   "depends": {
     "fabricloader": ">=${loader_version}",
     "minecraft": "~${minecraft_version}",
