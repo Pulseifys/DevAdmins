@@ -1,0 +1,10 @@
+{
+  "drone":     { "sounds": [ { "name": "devadmins:drone",     "stream": true } ] },
+  "spike":     { "sounds": [ "devadmins:spike" ] },
+  "whispers":  { "sounds": [ "devadmins:whispers" ] },
+  "scream":    { "sounds": [ "devadmins:scream" ] },
+  "heartbeat": { "sounds": [ "devadmins:heartbeat" ] },
+  "knock":     { "sounds": [ "devadmins:knock" ] },
+  "static":    { "sounds": [ "devadmins:static" ] },
+  "appear":    { "sounds": [ "devadmins:appear" ] }
+}

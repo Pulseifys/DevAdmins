@@ -48,3 +48,10 @@ with open(os.path.join(OUT, "signatures.txt"), "w") as f:
         f.write(r.stdout)
         if r.returncode != 0:
             f.write("\n// ERR " + r.stderr[-500:] + "\n")
+
+# bytecode for a few classes (to see exact argument order when mixing into private methods)
+code_classes = [c for c in classes if c in ("net/minecraft/client/render/fog/FogRenderer", "net/minecraft/client/render/LightmapTextureManager")]
+with open(os.path.join(OUT, "code.txt"), "w") as f:
+    for c in code_classes:
+        r = subprocess.run(["javap", "-p", "-c", "-cp", jar, c.replace("/", ".")], capture_output=True, text=True)
+        f.write(r.stdout)
