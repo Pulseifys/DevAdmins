@@ -28,6 +28,24 @@ public final class Progress {
 		public int ambientCooldown = 9000;
 	}
 
+	/**
+	 * The look of Administration changes very slowly: nights slept through before each change.
+	 * (Roughly: stage 1 after ~12 nights, stage 2 after ~28, the last one after ~50.)
+	 */
+	private static final int STAGE_1_NIGHTS = 12;
+	private static final int STAGE_2_NIGHTS = 28;
+	private static final int STAGE_3_NIGHTS = 50;
+
+	public static int stage(Data d) {
+		if (d.nights >= STAGE_3_NIGHTS) {
+			return 3;
+		}
+		if (d.nights >= STAGE_2_NIGHTS) {
+			return 2;
+		}
+		return d.nights >= STAGE_1_NIGHTS ? 1 : 0;
+	}
+
 	private static final Map<UUID, Data> MAP = new HashMap<>();
 	private static Path file;
 

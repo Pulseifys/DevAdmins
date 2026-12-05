@@ -10,7 +10,20 @@ import net.minecraft.registry.RegistryKeys;
 import net.minecraft.util.Identifier;
 
 public final class ModEntities {
+	/** One entity type per look. Same behaviour, different skin; the look follows how far the player has got. */
 	public static final EntityType<AdministrationEntity> ADMINISTRATION = reg("administration", AdministrationEntity::new);
+	public static final EntityType<AdministrationEntity> ADMINISTRATION_1 = reg("administration_1", AdministrationEntity::new);
+	public static final EntityType<AdministrationEntity> ADMINISTRATION_2 = reg("administration_2", AdministrationEntity::new);
+	public static final EntityType<AdministrationEntity> ADMINISTRATION_3 = reg("administration_3", AdministrationEntity::new);
+
+	public static EntityType<AdministrationEntity> forStage(int stage) {
+		return switch (Math.max(0, Math.min(3, stage))) {
+			case 0 -> ADMINISTRATION;
+			case 1 -> ADMINISTRATION_1;
+			case 2 -> ADMINISTRATION_2;
+			default -> ADMINISTRATION_3;
+		};
+	}
 
 	private static <T extends AdminEntity> EntityType<T> reg(String name, EntityType.EntityFactory<T> factory) {
 		Identifier id = Identifier.of(DevAdmins.MOD_ID, name);
@@ -24,6 +37,9 @@ public final class ModEntities {
 
 	public static void init() {
 		FabricDefaultAttributeRegistry.register(ADMINISTRATION, AdminEntity.attributes());
+		FabricDefaultAttributeRegistry.register(ADMINISTRATION_1, AdminEntity.attributes());
+		FabricDefaultAttributeRegistry.register(ADMINISTRATION_2, AdminEntity.attributes());
+		FabricDefaultAttributeRegistry.register(ADMINISTRATION_3, AdminEntity.attributes());
 	}
 
 	private ModEntities() {

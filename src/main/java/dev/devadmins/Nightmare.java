@@ -152,6 +152,11 @@ public final class Nightmare {
 		});
 	}
 
+	/** The look of Administration for this player right now. */
+	public static EntityType<AdministrationEntity> current(ServerPlayerEntity p) {
+		return ModEntities.forStage(Progress.stage(Progress.of(p.getUuid())));
+	}
+
 	public static boolean isActive(ServerPlayerEntity p) {
 		return ACTIVE.containsKey(p.getUuid());
 	}
@@ -295,7 +300,7 @@ public final class Nightmare {
 		Random r = w.getRandom();
 		d.ambientCooldown = 12000 + r.nextInt(18000);
 		if (d.nights >= 2 && r.nextInt(100) < 40) {
-			EntityType<? extends AdminEntity> type = ModEntities.ADMINISTRATION;
+			EntityType<? extends AdminEntity> type = current(p);
 			if (spawnNear(p, type, 16.0 + r.nextDouble() * 6.0, true)) {
 				return;
 			}
@@ -345,12 +350,12 @@ public final class Nightmare {
 		boolean crowded = s.ents.size() >= 2;
 		switch (roll) {
 			case 0, 1 -> {
-				if (crowded || !spawnNear(p, ModEntities.ADMINISTRATION, 11.0 + r.nextDouble() * 3.0)) {
+				if (crowded || !spawnNear(p, current(p), 11.0 + r.nextDouble() * 3.0)) {
 					placeSign(p, s);
 				}
 			}
 			case 2, 3 -> {
-				if (crowded || !spawnNear(p, ModEntities.ADMINISTRATION, 11.0 + r.nextDouble() * 3.0)) {
+				if (crowded || !spawnNear(p, current(p), 11.0 + r.nextDouble() * 3.0)) {
 					fakeMessage(p, s);
 				}
 			}

@@ -1,5 +1,6 @@
 package dev.devadmins.client;
 
+import dev.devadmins.AdministrationEntity;
 import dev.devadmins.DevAdmins;
 import dev.devadmins.ModEntities;
 import dev.devadmins.Payloads;
@@ -11,6 +12,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
 import net.fabricmc.fabric.api.resource.ResourcePackActivationType;
 import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.entity.EntityType;
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
 
@@ -27,13 +29,20 @@ public class DevAdminsClient implements ClientModInitializer {
 		ClientTickEvents.END_CLIENT_TICK.register(ClientState::tick);
 		HudRenderCallback.EVENT.register(Overlay::render);
 
-		EntityRendererRegistry.register(ModEntities.ADMINISTRATION,
-			ctx -> new AdminRenderer<>(ctx, Identifier.of(DevAdmins.MOD_ID, "textures/entity/administration.png")));
+		renderer(ModEntities.ADMINISTRATION, "administration");
+		renderer(ModEntities.ADMINISTRATION_1, "administration_1");
+		renderer(ModEntities.ADMINISTRATION_2, "administration_2");
+		renderer(ModEntities.ADMINISTRATION_3, "administration_3");
 
 		// washed-out "old world" block textures, on by default, can be switched off in the resource pack screen
 		FabricLoader.getInstance().getModContainer(DevAdmins.MOD_ID).ifPresent(container ->
 			ResourceManagerHelper.registerBuiltinResourcePack(
 				Identifier.of(DevAdmins.MOD_ID, "oldworld"), container,
 				Text.literal("DevAdmins: Old World"), ResourcePackActivationType.DEFAULT_ENABLED));
+	}
+
+	private static void renderer(EntityType<AdministrationEntity> type, String texture) {
+		EntityRendererRegistry.register(type,
+			ctx -> new AdminRenderer<>(ctx, Identifier.of(DevAdmins.MOD_ID, "textures/entity/" + texture + ".png")));
 	}
 }
