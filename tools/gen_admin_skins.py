@@ -25,45 +25,48 @@ def shade(c, k):
 
 
 STAGES = {
-    0: dict(skin=(198, 148, 110), hair=(64, 44, 30), shirt=(196, 26, 26), pants=(86, 86, 94), pupil=(96, 72, 172), ash=0.0),
-    1: dict(skin=(188, 142, 112), hair=(58, 40, 28), shirt=(180, 22, 24), pants=(80, 80, 88), pupil=(74, 54, 150), ash=0.12),
-    2: dict(skin=(170, 140, 116), hair=(50, 34, 24), shirt=(138, 16, 18), pants=(64, 64, 72), pupil=(150, 30, 40), ash=0.35),
-    3: dict(skin=(120, 106, 98), hair=(34, 24, 18), shirt=(56, 7, 10), pants=(34, 34, 40), pupil=(96, 72, 172), ash=0.7),
+    # stage 0 and 1: an ordinary Steve with a red T-shirt (1 is only slightly more tired)
+    0: dict(skin=(204, 156, 118), hair=(60, 40, 28), shirt=(214, 26, 18), pants=(92, 94, 100), pupil=(100, 74, 176), ash=0.0),
+    1: dict(skin=(196, 150, 114), hair=(58, 38, 26), shirt=(208, 24, 18), pants=(88, 90, 96), pupil=(92, 68, 168), ash=0.0),
+    # stage 2: as in the reference frame: darker, heavier face, the same bright red shirt
+    2: dict(skin=(150, 112, 84), hair=(46, 30, 22), shirt=(206, 22, 16), pants=(78, 80, 86), pupil=(100, 74, 176), ash=0.12),
+    # stage 3: something unknown: very dark red shirt, ashen skin, one human eye
+    3: dict(skin=(122, 108, 100), hair=(30, 22, 18), shirt=(74, 8, 8), pants=(34, 34, 40), pupil=(100, 74, 176), ash=0.6),
 }
 
 FACES = {
     0: ["HHHHHHHH",
         "HHhHHHhH",
-        "HHSSSSHH",
-        "SeeSSeeS",
+        "HSSSSSSH",
+        "SSSSSSSS",
         "SWBSSBWS",
-        "SSSNNSSS",
-        "SDMMMMDS",
-        "SSDDDDSS"],
+        "SSDDDDSS",
+        "SDDMMDDS",
+        "SDDDDDDS"],
     1: ["HHHHHHHH",
         "HHhHHHhH",
-        "HHSSSSHH",
-        "SeeSSeeS",
+        "HSSSSSSH",
+        "SSSSSSSS",
         "SWBSSBWS",
-        "SuSNNSuS",
-        "SDMMMMDS",
-        "SSDDDDSS"],
-    2: ["HHHhHHHH",
-        "HhHHHhHS",
-        "HSSSSWWH",
-        "SeSSSeWW",
-        "SWBSSWRW",
-        "SSSNNSSS",
-        "SDMMSDDS",
-        "SSSDMMSS"],
+        "SSDDDDSS",
+        "SDDMMDDS",
+        "SDDDDDDS"],
+    2: ["HHHHHHHH",
+        "HHhHHHhH",
+        "HSSSSSSH",
+        "SSSSSSSS",
+        "SWBDDBWS",
+        "SDDDDDDS",
+        "DDDMMDDD",
+        "SDDDDDDS"],
     3: ["HHhHHHHH",
         "HHHHhHHH",
         "HSSSSSSH",
-        "SeeSSeeS",
-        "SWBSSKKS",
-        "SSSNNKRS",
-        "SMMMMMMS",
-        "SSDMKMSS"],
+        "SSSSSSSS",
+        "SWBDDKKS",
+        "SDDDDKRS",
+        "DMMMMMMD",
+        "SDKMMKDS"],
 }
 
 
@@ -96,8 +99,8 @@ def build(stage, rng):
         bx = x0 + (0 if x0 == 16 else 6)
         noisy_rect(bx, 8, 2, 5, hair, 9)
     cols = {
-        "H": hair, "h": shade(hair, 1.35), "S": skin, "N": shade(skin, 0.86), "D": shade(skin, 0.74),
-        "M": shade(skin, 0.52), "e": shade(hair, 1.05), "u": shade(skin, 0.80),
+        "H": hair, "h": shade(hair, 1.35), "S": skin, "N": shade(skin, 0.86), "D": (92, 62, 42) if stage < 2 else (66, 44, 30),
+        "M": shade(skin, 0.45), "e": shade(hair, 1.05), "u": shade(skin, 0.80),
         "W": (238, 238, 244), "B": cfg["pupil"], "K": (6, 6, 8), "R": (170, 18, 22),
     }
     for yy, row in enumerate(FACES[stage]):
@@ -106,8 +109,8 @@ def build(stage, rng):
             if ch == "S":
                 c = shade(skin, 1.0 + rng.integers(-4, 5) / 100.0)
             px(8 + xx, 8 + yy, c)
-    if stage >= 2:                               # patchy, greyish skin
-        for _ in range(7 if stage == 2 else 14):
+    if stage >= 3:                               # patchy, greyish skin
+        for _ in range(14):
             x, y = rng.integers(8, 16), rng.integers(11, 16)
             if (x, y) not in ((9, 12), (10, 12), (13, 12), (14, 12)):
                 px(x, y, mix(skin, (96, 104, 100), 0.6))
@@ -135,8 +138,8 @@ def build(stage, rng):
     px(23, 22, trim); px(24, 22, trim)
     for x in range(20, 28):                            # back collar line
         px(x + 12, 20, trim)
-    if stage >= 2:                                     # tears and stains
-        for _ in range(10 if stage == 2 else 18):
+    if stage >= 3:                                     # tears and stains
+        for _ in range(18):
             x, y = rng.integers(20, 28), rng.integers(23, 32)
             px(x, y, shade(shirt, 0.45))
         for y in range(24, 31):
@@ -149,7 +152,7 @@ def build(stage, rng):
         noisy_rect(ax, ay + 4, 16, 5, shirt, 5)                  # sleeve
         for x in range(ax, ax + 16):
             px(x, ay + 8, shade(shirt, 0.66))                    # cuff
-        if stage >= 2:
+        if stage >= 3:
             for _ in range(5):
                 x, y = rng.integers(ax, ax + 16), rng.integers(ay + 9, ay + 16)
                 px(x, y, mix(skin, (70, 76, 74), 0.55))
