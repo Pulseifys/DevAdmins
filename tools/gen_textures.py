@@ -55,8 +55,47 @@ def skin(body, dark, accent, eyes, mouth=None, glitch=False):
     return img
 
 
-save(skin((14, 14, 16), (6, 6, 8), (28, 0, 0), (235, 235, 235), (60, 0, 0)),
-     f"{ROOT}/assets/devadmins/textures/entity/administration.png")
+def steve_like():
+    """Steve-shaped 'Administrator': brown hair, red shirt, grey trousers, white eyes with violet pupils."""
+    img = np.zeros((64, 64, 4), dtype=np.uint8)
+    HAIR, SKIN, DARK = (62, 42, 28), (196, 146, 108), (150, 104, 72)
+    RED, RED2 = (190, 24, 24), (150, 16, 16)
+    PANTS, SHOE = (84, 84, 92), (52, 52, 58)
+
+    def rect(x, y, w, h, col):
+        img[y:y + h, x:x + w] = (*col, 255)
+
+    # head: all sides skin, hair on top, back and the upper rows
+    rect(0, 8, 32, 8, SKIN)
+    rect(8, 0, 16, 8, HAIR)
+    for x0 in (0, 16):                       # side faces: hair on the upper 3 rows and at the back edge
+        rect(x0, 8, 8, 3, HAIR)
+        rect(x0 + (0 if x0 == 16 else 6), 8, 2, 5, HAIR)
+    rect(24, 8, 8, 8, HAIR)                  # back of the head
+    face = ["HHHHHHHH", "HHHHHHHH", "HSSSSSSH", "SSSSSSSS", "SWBSSBWS", "SSSDDSSS", "SSDDDDSS", "SSSSSSSS"]
+    cols = {"H": HAIR, "S": SKIN, "D": DARK, "W": (236, 236, 242), "B": (94, 70, 170)}
+    for yy, row in enumerate(face):
+        for xx, ch in enumerate(row):
+            img[8 + yy, 8 + xx] = (*cols[ch], 255)
+    # torso (red shirt), every side
+    rect(16, 16, 24, 16, RED)
+    rect(16, 28, 24, 4, RED2)
+    # arms: red sleeve on top, skin below
+    for ax, ay in ((40, 16), (32, 48)):
+        rect(ax, ay, 16, 16, SKIN)
+        rect(ax + 4, ay, 8, 4, RED)
+        rect(ax, ay + 4, 16, 5, RED)
+    # legs: grey trousers, darker shoes
+    for lx, ly in ((0, 16), (16, 48)):
+        rect(lx, ly, 16, 16, PANTS)
+        rect(lx, ly + 12, 16, 4, SHOE)
+    noise = rng.integers(-7, 8, size=(64, 64, 1))
+    mask = img[:, :, 3:4] > 0
+    img[:, :, :3] = np.clip(img[:, :, :3].astype(int) + noise * mask, 0, 255)
+    return img
+
+
+save(steve_like(), f"{ROOT}/assets/devadmins/textures/entity/administration.png")
 
 
 # ------------------------------------------------------------------ block textures
