@@ -11,7 +11,6 @@ import net.minecraft.util.Identifier;
 
 public final class ModEntities {
 	public static final EntityType<AdministrationEntity> ADMINISTRATION = reg("administration", AdministrationEntity::new);
-	public static final EntityType<DevEntity> DEV = reg("dev", DevEntity::new);
 
 	private static <T extends AdminEntity> EntityType<T> reg(String name, EntityType.EntityFactory<T> factory) {
 		Identifier id = Identifier.of(DevAdmins.MOD_ID, name);
@@ -25,7 +24,6 @@ public final class ModEntities {
 
 	public static void init() {
 		FabricDefaultAttributeRegistry.register(ADMINISTRATION, AdminEntity.attributes());
-		FabricDefaultAttributeRegistry.register(DEV, AdminEntity.attributes());
 	}
 
 	private ModEntities() {

@@ -8,9 +8,4 @@ public class AdministrationEntity extends AdminEntity {
 	public AdministrationEntity(EntityType<? extends PathAwareEntity> type, World world) {
 		super(type, world);
 	}
-
-	@Override
-	public boolean isDev() {
-		return false;
-	}
 }

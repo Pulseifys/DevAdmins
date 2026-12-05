@@ -57,8 +57,6 @@ def skin(body, dark, accent, eyes, mouth=None, glitch=False):
 
 save(skin((14, 14, 16), (6, 6, 8), (28, 0, 0), (235, 235, 235), (60, 0, 0)),
      f"{ROOT}/assets/devadmins/textures/entity/administration.png")
-save(skin((38, 44, 52), (12, 16, 24), (0, 70, 80), (120, 255, 190), (0, 40, 30), glitch=True),
-     f"{ROOT}/assets/devadmins/textures/entity/dev.png")
 
 
 # ------------------------------------------------------------------ block textures

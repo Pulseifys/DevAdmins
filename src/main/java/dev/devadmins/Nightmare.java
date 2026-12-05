@@ -75,7 +75,6 @@ public final class Nightmare {
 		{"ТЫ УЖЕ", "БЫЛ ЗДЕСЬ"},
 		{"Я ЖДУ", "ТЕБЯ"},
 		{"ADMIN", "WAS HERE"},
-		{"Dev:", "это не баг", "это ты"},
 		{"ПРОСНИСЬ", "", "ПРОСНИСЬ"},
 		{"ЕГО НЕТ", "В ИГРЕ"},
 		{"ЭТО НЕ", "СОН"},
@@ -296,7 +295,7 @@ public final class Nightmare {
 		Random r = w.getRandom();
 		d.ambientCooldown = 12000 + r.nextInt(18000);
 		if (d.nights >= 2 && r.nextInt(100) < 40) {
-			EntityType<? extends AdminEntity> type = r.nextBoolean() ? ModEntities.ADMINISTRATION : ModEntities.DEV;
+			EntityType<? extends AdminEntity> type = ModEntities.ADMINISTRATION;
 			if (spawnNear(p, type, 16.0 + r.nextDouble() * 6.0, true)) {
 				return;
 			}
@@ -351,7 +350,7 @@ public final class Nightmare {
 				}
 			}
 			case 2, 3 -> {
-				if (crowded || !spawnNear(p, ModEntities.DEV, 11.0 + r.nextDouble() * 3.0)) {
+				if (crowded || !spawnNear(p, ModEntities.ADMINISTRATION, 11.0 + r.nextDouble() * 3.0)) {
 					fakeMessage(p, s);
 				}
 			}
@@ -495,26 +494,6 @@ public final class Nightmare {
 		}
 	}
 
-	/** Dev: fake server messages, puts out your torches, glitches. */
-	public static void devPower(ServerWorld w, ServerPlayerEntity p) {
-		State s = state(p);
-		int roll = w.getRandom().nextInt(3);
-		switch (roll) {
-			case 0 -> {
-				if (s != null) {
-					snuff(p, s);
-				} else {
-					fakeMessage(p, null);
-				}
-			}
-			case 1 -> fakeMessage(p, s);
-			default -> {
-				ServerPlayNetworking.send(p, new Payloads.Glitch(0, 14));
-				ServerPlayNetworking.send(p, new Payloads.Scare(4));
-			}
-		}
-	}
-
 	private static void wipe(ServerPlayerEntity p) {
 		int ticks = 60 + p.getEntityWorld().getRandom().nextInt(60);
 		ServerPlayNetworking.send(p, new Payloads.Scare(4));
@@ -525,13 +504,12 @@ public final class Nightmare {
 		Random r = p.getEntityWorld().getRandom();
 		String coords = p.getBlockX() + " " + p.getBlockY() + " " + p.getBlockZ();
 		Text[] pool = {
-			Text.literal("<Dev> ты не должен здесь быть"),
-			Text.literal("<Dev> " + coords),
+			Text.literal("<Administration> ты не должен здесь быть"),
+			Text.literal("<Administration> " + coords),
 			Text.literal("<Administration> я вижу тебя"),
 			Text.literal("<Administration> проснись"),
-			Text.literal("Dev joined the game").formatted(Formatting.YELLOW),
 			Text.literal("Administration joined the game").formatted(Formatting.YELLOW),
-			Text.literal("<Dev> /kill " + p.getName().getString()),
+			Text.literal("<Administration> /kill " + p.getName().getString()),
 		};
 		Text pick = pool[r.nextInt(pool.length)];
 		p.sendMessage(pick);
@@ -540,29 +518,6 @@ public final class Nightmare {
 		if (s != null && pick.getString().endsWith("joined the game")) {
 			String who = pick.getString().replace(" joined the game", "");
 			s.msgs.add(new Msg(s.age + 80, Text.literal(who + " left the game").formatted(Formatting.YELLOW)));
-		}
-	}
-
-	private static void snuff(ServerPlayerEntity p, State s) {
-		ServerWorld w = s.world;
-		BlockPos c = p.getBlockPos();
-		int n = 0;
-		for (int dx = -9; dx <= 9 && n < 8; dx++) {
-			for (int dy = -4; dy <= 4 && n < 8; dy++) {
-				for (int dz = -9; dz <= 9 && n < 8; dz++) {
-					BlockPos pos = c.add(dx, dy, dz);
-					BlockState bs = w.getBlockState(pos);
-					if (bs.isOf(Blocks.TORCH) || bs.isOf(Blocks.WALL_TORCH) || bs.isOf(Blocks.SOUL_TORCH)
-						|| bs.isOf(Blocks.SOUL_WALL_TORCH) || bs.isOf(Blocks.LANTERN) || bs.isOf(Blocks.SOUL_LANTERN)) {
-						replaceTracked(s, pos, Blocks.AIR.getDefaultState());
-						n++;
-					}
-				}
-			}
-		}
-		ServerPlayNetworking.send(p, new Payloads.Scare(3));
-		if (n > 0) {
-			ServerPlayNetworking.send(p, new Payloads.Glitch(0, 8));
 		}
 	}
 

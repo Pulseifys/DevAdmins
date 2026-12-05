@@ -3,7 +3,7 @@
   "id": "devadmins",
   "version": "${version}",
   "name": "DevAdmins",
-  "description": "Horror mod: real darkness, nightmares, Administration and Dev.",
+  "description": "Horror mod: real darkness, nightmares, and Administration.",
   "authors": ["Pulseifys"],
   "license": "All-Rights-Reserved",
   "environment": "*",

@@ -8,7 +8,7 @@ import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.text.Text;
 
-/** Test commands for operators: /devadmins nightmare | stop | spawn administration | spawn dev */
+/** Test commands for operators: /devadmins nightmare | stop | spawn administration */
 public final class DevAdminsCommands {
 	public static void init() {
 		CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) ->
@@ -26,8 +26,7 @@ public final class DevAdminsCommands {
 					return 1;
 				}))
 				.then(CommandManager.literal("spawn")
-					.then(CommandManager.literal("administration").executes(ctx -> spawn(ctx, ModEntities.ADMINISTRATION)))
-					.then(CommandManager.literal("dev").executes(ctx -> spawn(ctx, ModEntities.DEV))))));
+					.then(CommandManager.literal("administration").executes(ctx -> spawn(ctx, ModEntities.ADMINISTRATION))))));
 	}
 
 	private static int spawn(CommandContext<ServerCommandSource> ctx, EntityType<? extends AdminEntity> type) throws com.mojang.brigadier.exceptions.CommandSyntaxException {

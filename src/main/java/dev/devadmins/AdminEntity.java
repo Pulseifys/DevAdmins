@@ -34,8 +34,6 @@ public abstract class AdminEntity extends PathAwareEntity {
 		this.setPersistent();
 	}
 
-	public abstract boolean isDev();
-
 	public void setGlimpse(boolean glimpse) {
 		this.glimpse = glimpse;
 	}
@@ -144,18 +142,14 @@ public abstract class AdminEntity extends PathAwareEntity {
 			return;
 		}
 
-		int step = isDev() ? 55 : 38;
+		int step = 38;
 		if (!looking && unseenTicks > 0 && unseenTicks % step == 0) {
-			approach(sw, target, flat, isDev() ? 2.0 : 3.0);
+			approach(sw, target, flat, 3.0);
 		}
 
 		powerTicks++;
-		if (!looking && powerTicks % (isDev() ? 150 : 220) == 0) {
-			if (isDev()) {
-				Nightmare.devPower(sw, target);
-			} else {
-				Nightmare.adminPower(sw, target);
-			}
+		if (!looking && powerTicks % 220 == 0) {
+			Nightmare.adminPower(sw, target);
 		}
 	}
 

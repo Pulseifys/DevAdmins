@@ -29,8 +29,6 @@ public class DevAdminsClient implements ClientModInitializer {
 
 		EntityRendererRegistry.register(ModEntities.ADMINISTRATION,
 			ctx -> new AdminRenderer<>(ctx, Identifier.of(DevAdmins.MOD_ID, "textures/entity/administration.png")));
-		EntityRendererRegistry.register(ModEntities.DEV,
-			ctx -> new AdminRenderer<>(ctx, Identifier.of(DevAdmins.MOD_ID, "textures/entity/dev.png")));
 
 		// washed-out "old world" block textures, on by default, can be switched off in the resource pack screen
 		FabricLoader.getInstance().getModContainer(DevAdmins.MOD_ID).ifPresent(container ->
