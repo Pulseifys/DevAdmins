@@ -22,6 +22,8 @@ public abstract class AdminEntity extends PathAwareEntity {
 	/** Beyond this distance the nightmare darkness hides the entity, so it can't be "looked at". */
 	private static final double VISIBLE_RANGE = 6.5;
 
+	/** A harmless sighting in the normal world: stands far away, never approaches, vanishes when noticed. */
+	private boolean glimpse;
 	private int lifeTicks;
 	private int seenTicks;
 	private int unseenTicks;
@@ -33,6 +35,10 @@ public abstract class AdminEntity extends PathAwareEntity {
 	}
 
 	public abstract boolean isDev();
+
+	public void setGlimpse(boolean glimpse) {
+		this.glimpse = glimpse;
+	}
 
 	public static DefaultAttributeContainer.Builder attributes() {
 		return MobEntity.createMobAttributes()
@@ -104,13 +110,22 @@ public abstract class AdminEntity extends PathAwareEntity {
 		this.setHeadYaw(yaw);
 		this.setPitch(pitch);
 
-		boolean looking = flat <= VISIBLE_RANGE && isLookedAtBy(target);
+		boolean looking = flat <= (glimpse ? 48.0 : VISIBLE_RANGE) && isLookedAtBy(target);
 		if (looking) {
 			seenTicks++;
 			unseenTicks = 0;
 		} else {
 			unseenTicks++;
 			seenTicks = Math.max(0, seenTicks - 1);
+		}
+
+		if (glimpse) {
+			// noticed, approached or simply tired of waiting: gone without a sound
+			if (flat < 9.0 || (looking && seenTicks > 12) || lifeTicks > 20 * 25) {
+				ServerPlayNetworking.send(target, new Payloads.Glitch(0, 3));
+				this.discard();
+			}
+			return;
 		}
 
 		// too close: the scare lands, then it is gone. Nobody gets hurt.

@@ -2,6 +2,7 @@ package dev.devadmins;
 
 import net.fabricmc.fabric.api.entity.event.v1.EntitySleepEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -43,8 +44,30 @@ import java.util.UUID;
  * Nobody dies in here, the whole point is to be scared, not killed.
  */
 public final class Nightmare {
-	/** Chance that skipping a night through a bed turns into a nightmare. */
-	private static final float WAKE_CHANCE = 0.55f;
+	// ---- pacing: the mod starts calm, the nightmare is rare and comes late ----
+	/** No nightmare before this many nights have been slept through (2 = only after the first night has passed). */
+	private static final int MIN_NIGHTS = 2;
+	/** Natural nightmares per world and player. Commands are not limited. */
+	private static final int MAX_NIGHTMARES = 2;
+	/** Nights that have to pass between two nightmares. */
+	private static final int GAP_NIGHTS = 10;
+	/** If the first nightmare has not happened by this night, it happens. */
+	private static final int PITY_NIGHT = 5;
+	private static final float FIRST_CHANCE = 0.35f;
+	private static final float LATER_CHANCE = 0.20f;
+
+	private static boolean shouldNightmare(Progress.Data d, Random r) {
+		if (d.nightmares >= MAX_NIGHTMARES || d.nights < MIN_NIGHTS) {
+			return false;
+		}
+		if (d.nightmares > 0 && d.sinceNightmare < GAP_NIGHTS) {
+			return false;
+		}
+		if (d.nightmares == 0 && d.nights >= PITY_NIGHT) {
+			return true;
+		}
+		return r.nextFloat() < (d.nightmares == 0 ? FIRST_CHANCE : LATER_CHANCE);
+	}
 
 	private static final String[][] SIGNS = {
 		{"ОН", "СМОТРИТ", "НА ТЕБЯ"},
@@ -97,12 +120,22 @@ public final class Nightmare {
 
 		EntitySleepEvents.STOP_SLEEPING.register((entity, pos) -> {
 			if (entity instanceof ServerPlayerEntity p && p.getEntityWorld() instanceof ServerWorld w
-				&& w.isDay() && !isActive(p) && !PENDING.containsKey(p.getUuid())
-				&& w.getRandom().nextFloat() < WAKE_CHANCE) {
-				// give vanilla a second to finish the wake-up before the world goes dark
-				PENDING.put(p.getUuid(), new Pending(30, pos.toImmutable()));
+				&& w.isDay() && !isActive(p) && !PENDING.containsKey(p.getUuid())) {
+				// a night has been slept through
+				Progress.Data d = Progress.of(p.getUuid());
+				d.nights++;
+				d.sinceNightmare++;
+				d.ambientCooldown = 6000 + w.getRandom().nextInt(6000);
+				Progress.save();
+				if (shouldNightmare(d, w.getRandom())) {
+					// give vanilla a second to finish the wake-up before the world goes dark
+					PENDING.put(p.getUuid(), new Pending(30, pos.toImmutable()));
+				}
 			}
 		});
+
+		ServerLifecycleEvents.SERVER_STARTED.register(Progress::load);
+		ServerLifecycleEvents.SERVER_STOPPING.register(server -> Progress.save());
 
 		// nobody dies in a nightmare
 		ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) ->
@@ -130,9 +163,20 @@ public final class Nightmare {
 
 	// ------------------------------------------------------------------ lifecycle
 
+	/** Operator/test start: does not count towards the natural limit. */
 	public static boolean start(ServerPlayerEntity p, BlockPos bed) {
+		return start(p, bed, false);
+	}
+
+	private static boolean start(ServerPlayerEntity p, BlockPos bed, boolean natural) {
 		if (isActive(p) || !(p.getEntityWorld() instanceof ServerWorld w)) {
 			return false;
+		}
+		if (natural) {
+			Progress.Data d = Progress.of(p.getUuid());
+			d.nightmares++;
+			d.sinceNightmare = 0;
+			Progress.save();
 		}
 		State s = new State();
 		s.world = w;
@@ -185,7 +229,14 @@ public final class Nightmare {
 			pi.remove();
 			ServerPlayerEntity p = server.getPlayerManager().getPlayer(en.getKey());
 			if (p != null) {
-				start(p, pd.bed());
+				start(p, pd.bed(), true);
+			}
+		}
+
+		// small hints in the normal world: only once the first night has been slept through, and rarely
+		if (server.getTicks() % 20 == 0) {
+			for (ServerPlayerEntity p : server.getPlayerManager().getPlayerList()) {
+				ambientHint(p);
 			}
 		}
 
@@ -220,6 +271,37 @@ public final class Nightmare {
 			}
 			step(p, s);
 		}
+	}
+
+	/**
+	 * Escalation outside the nightmare. Before the first night is slept through: nothing at all.
+	 * After it: very rare knocks and whispers at night. After the second: now and then something stands far
+	 * away in the dark and is gone when you look at it. Roughly one hint every 10 to 25 minutes.
+	 */
+	private static void ambientHint(ServerPlayerEntity p) {
+		if (isActive(p) || PENDING.containsKey(p.getUuid()) || p.isSpectator()) {
+			return;
+		}
+		Progress.Data d = Progress.of(p.getUuid());
+		if (d.nights < 1) {
+			return;
+		}
+		if (d.ambientCooldown > 0) {
+			d.ambientCooldown -= 20;
+			return;
+		}
+		if (!(p.getEntityWorld() instanceof ServerWorld w) || w.getRegistryKey() != World.OVERWORLD || w.isDay()) {
+			return;
+		}
+		Random r = w.getRandom();
+		d.ambientCooldown = 12000 + r.nextInt(18000);
+		if (d.nights >= 2 && r.nextInt(100) < 40) {
+			EntityType<? extends AdminEntity> type = r.nextBoolean() ? ModEntities.ADMINISTRATION : ModEntities.DEV;
+			if (spawnNear(p, type, 16.0 + r.nextDouble() * 6.0, true)) {
+				return;
+			}
+		}
+		ServerPlayNetworking.send(p, new Payloads.Scare(r.nextInt(100) < 60 ? 3 : 2));
 	}
 
 	private static void step(ServerPlayerEntity p, State s) {
@@ -285,6 +367,11 @@ public final class Nightmare {
 	// ------------------------------------------------------------------ spawning
 
 	public static boolean spawnNear(ServerPlayerEntity p, EntityType<? extends AdminEntity> type, double dist) {
+		return spawnNear(p, type, dist, false);
+	}
+
+	/** glimpse = a harmless sighting in the normal world: it only stands there and vanishes when noticed. */
+	public static boolean spawnNear(ServerPlayerEntity p, EntityType<? extends AdminEntity> type, double dist, boolean glimpse) {
 		if (!(p.getEntityWorld() instanceof ServerWorld w)) {
 			return false;
 		}
@@ -301,13 +388,16 @@ public final class Nightmare {
 			if (e == null) {
 				return false;
 			}
+			e.setGlimpse(glimpse);
 			e.refreshPositionAndAngles(x, y, z, 0.0f, 0.0f);
 			w.spawnEntity(e);
 			State s = state(p);
 			if (s != null) {
 				s.ents.add(e);
 			}
-			ServerPlayNetworking.send(p, new Payloads.Scare(5));
+			if (!glimpse) {
+				ServerPlayNetworking.send(p, new Payloads.Scare(5));
+			}
 			return true;
 		}
 		return false;
