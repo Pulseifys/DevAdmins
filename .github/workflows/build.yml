@@ -1,0 +1,58 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 9.2.1
+
+      - name: Resolve Fabric versions
+        run: python3 scripts/resolve_versions.py
+
+      - name: Build
+        id: build
+        continue-on-error: true
+        run: gradle build --stacktrace --no-daemon > build.log 2>&1
+
+      - name: Dump API signatures
+        if: always()
+        run: python3 scripts/dump_api.py out/dump || true
+
+      - name: Publish results to builds branch
+        if: always()
+        run: |
+          mkdir -p out
+          cp build.log out/build.log || true
+          cp gradle.properties out/resolved.properties || true
+          cp build/libs/*.jar out/ 2>/dev/null || true
+          rm -f out/*-sources.jar
+          git config user.name "ci"
+          git config user.email "ci@users.noreply.github.com"
+          cd out
+          git init -q
+          git checkout -q -b builds
+          git add -A
+          git commit -q -m "build ${GITHUB_SHA}"
+          git remote add origin "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}.git"
+          git push -f origin builds
+
+      - name: Fail if build failed
+        if: steps.build.outcome == 'failure'
+        run: exit 1
